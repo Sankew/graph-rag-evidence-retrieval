@@ -57,6 +57,8 @@ These are paired runs on the same frozen 150 questions and union corpus. Each in
 
 On this sample, graph expansion raised supporting-document recall by **13.3 percentage points** with hashing embeddings. It helped 44 questions, harmed nine, and tied on 97. With semantic embeddings, recall fell by **0.3 percentage points**: 16 helped, 15 harmed, and 119 tied. Answer F1 stayed near 0.05 and exact match was zero in all four runs. The extractive generator cannot synthesize a multi-hop answer, so retrieval gains are not answer-quality gains. The graph arm also took longer locally: median latency was 42.1 ms versus 13.7 ms for hashing, and 53.6 ms versus 16.5 ms for semantic embeddings. These timings depend on the machine and are not deployment benchmarks.
 
+The results above come from commit `8c84bd2`, which their fingerprint matches. That code recompiled all 1,481 title patterns for every question in the graph arm, and most of the latency gap was that overhead. It has since been fixed and the timings have not been published again, so do not read the gap as the cost of graph retrieval. Recall and answer scores are unaffected.
+
 The sample's gold support labels are used only by evaluation. Graph linking uses a catalog of titles from the indexed corpus, and its co-occurrence edges can admit distractors. Answer F1 and exact match use this project's simple token normalization, not the official HotpotQA scorer. These descriptive results from one fixed sample do not establish a general performance advantage.
 
 The semantic model is named but its weights revision is not pinned or included in the result fingerprint. Pin that revision before comparing semantic runs across machines.

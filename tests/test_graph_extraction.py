@@ -1,3 +1,5 @@
+import re
+
 from rag_graph.domain import ACL, Chunk
 from rag_graph.graph import EvidenceGraph
 from rag_graph.graph_extraction import (
@@ -11,6 +13,16 @@ from rag_graph.graph_extraction import (
 def test_question_linker_uses_explicit_titles_without_gold_answers():
     assert question_linker("Where was the author of The Atlas born?", ["The Atlas", "Other Work"])[0] == "The Atlas"
     assert "Other Work" not in question_linker("Where was the author of The Atlas born?", ["The Atlas", "Other Work"])
+
+
+def test_question_linker_compiles_each_title_once(monkeypatch):
+    titles = [f"Once Compiled {number}" for number in range(600)]  # more than re's own cache holds
+    compiled = []
+    compile_ = re.compile
+    monkeypatch.setattr(re, "compile", lambda *args: compiled.append(args) or compile_(*args))
+    for _ in range(3):
+        assert question_linker("Who wrote once compiled 7?", titles)[0] == "Once Compiled 7"
+    assert len(compiled) == len(titles)
 
 
 def test_cooccurrence_graph_keeps_source_chunk():
