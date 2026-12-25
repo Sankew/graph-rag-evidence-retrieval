@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Iterable, Sequence
 
 from .domain import Chunk
@@ -22,11 +23,16 @@ def candidate_entities(text: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(name for name in matches if name not in GENERIC and len(name) > 1))
 
 
+@lru_cache(maxsize=None)  # re keeps only 512 patterns, so a larger title list was recompiled for every question
+def _title_pattern(title: str) -> re.Pattern[str]:
+    return re.compile(r"(?<!\w)" + re.escape(title) + r"(?!\w)", re.IGNORECASE)
+
+
 def question_linker(question: str, known_titles: Sequence[str]) -> tuple[str, ...]:
     """Link explicit titles and name candidates without using gold answers."""
     matches = []
     for title in known_titles:
-        match = re.search(r"(?<!\w)" + re.escape(title) + r"(?!\w)", question, re.IGNORECASE)
+        match = _title_pattern(title).search(question)
         if match:
             matches.append((match.start(), -len(title), title))
     titles = [title for _, _, title in sorted(matches)]
